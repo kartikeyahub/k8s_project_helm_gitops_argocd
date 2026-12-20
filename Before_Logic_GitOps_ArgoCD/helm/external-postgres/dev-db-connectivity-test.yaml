@@ -1,0 +1,62 @@
+
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: dev-db-connectivity-test
+  namespace: micro-app-dev
+
+spec:
+  restartPolicy: Never
+
+  containers:
+    - name: postgres-client
+      image: postgres:16
+
+      command: ["/bin/sh", "-c"]
+
+      args:
+        - |
+          set -eu
+
+          : "${DB_HOST:?DB_HOST is missing}"
+          : "${DB_PORT:?DB_PORT is missing}"
+          : "${DB_USERNAME:?DB_USERNAME is missing}"
+          : "${DB_PASSWORD:?DB_PASSWORD is missing}"
+
+          echo "PostgreSQL Host: $DB_HOST"
+          echo "PostgreSQL Port: $DB_PORT"
+          echo "Database User: $DB_USERNAME"
+
+          for db in dev_auth_db dev_user_db dev_item_db; do
+
+            echo "================================"
+            echo "Testing database: $db"
+            echo "================================"
+
+            PGPASSWORD="$DB_PASSWORD" psql \
+              --host="$DB_HOST" \
+              --port="$DB_PORT" \
+              --username="$DB_USERNAME" \
+              --dbname="$db" \
+              --no-password \
+              --set=ON_ERROR_STOP=1 \
+              --command="SELECT current_database(), current_user;"
+
+          done
+
+          echo "================================"
+          echo "ALL DATABASE CONNECTIONS SUCCESSFUL"
+          echo "================================"
+      
+      env:
+         - name: DB_HOST
+           value: "192.168.56.14"
+
+         - name: DB_PORT
+           value: "5432"
+
+      envFrom:
+        - secretRef:
+            name: dev-db-secret    
+      

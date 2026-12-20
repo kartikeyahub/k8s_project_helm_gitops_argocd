@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: micro-app
+  namespace: argocd
+spec:
+  description: Micro_App development workloads
+  sourceRepos:
+    - https://kartikeyaapp@dev.azure.com/kartikeyaapp/Micro_App/_git/Micro_App
+  destinations:
+    - namespace: micro-app-dev
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

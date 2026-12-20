@@ -1,0 +1,13 @@
+environment: dev
+
+image:
+  repository: microappksacr01.azurecr.io/item-service
+  tag: "403"
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: acr-pull-secret
+
+database:
+  configMapName: external-postgres-item
+  existingSecret: dev-db-secret

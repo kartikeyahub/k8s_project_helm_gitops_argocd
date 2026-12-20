@@ -1,0 +1,15 @@
+External PostgreSQL configuration deployed successfully.
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+Generated ConfigMaps:
+- external-postgres-auth
+- external-postgres-user
+- external-postgres-item
+
+Database Host: {{ .Values.database.host }}
+Database Port: {{ .Values.database.port }}
+
+Verify the ConfigMaps using:
+kubectl get configmaps -n {{ .Release.Namespace }}

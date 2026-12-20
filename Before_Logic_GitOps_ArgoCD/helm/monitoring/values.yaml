@@ -1,0 +1,19 @@
+defaultRules:
+  create: true
+
+prometheus:
+  enabled: true
+
+grafana:
+  enabled: true
+  persistence:
+    enabled: false
+
+alertmanager:
+  enabled: true
+
+kubeStateMetrics:
+  enabled: true
+
+prometheus-node-exporter:
+  enabled: true

@@ -1,0 +1,16 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: dev-vault-auth
+  namespace: micro-app-dev
+spec:
+  vaultConnectionRef: dev-vault-connection
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: dev-db-role
+    serviceAccount: dev-vault-sa
+    audiences:
+      - vault
+      - https://kubernetes.default.svc.cluster.local
+    tokenExpirationSeconds: 600

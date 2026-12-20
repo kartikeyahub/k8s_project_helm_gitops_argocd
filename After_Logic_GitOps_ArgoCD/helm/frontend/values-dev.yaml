@@ -1,0 +1,14 @@
+environment: dev
+
+image:
+  repository: microappksacr01.azurecr.io/frontend
+  tag: "404"
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: acr-pull-secret
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30080

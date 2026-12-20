@@ -1,0 +1,46 @@
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+  name: traefik
+
+providers:
+  kubernetesCRD:
+    enabled: true
+
+  kubernetesIngress:
+    enabled: true
+    ingressClass: traefik
+
+    # Initial implementation scope.
+    # The traefik namespace is added in the
+    # namespace correction stage below.
+    namespaces:
+      - micro-app-dev
+
+    publishedService:
+      enabled: true
+      pathOverride: ""
+
+service:
+  enabled: true
+  spec:
+    type: NodePort
+
+ports:
+  web:
+    enabled: true
+    port: 8000
+    expose:
+      default: true
+    exposedPort: 80
+    nodePort: 31080
+    protocol: TCP
+
+  websecure:
+    enabled: true
+    port: 8443
+    expose:
+      default: true
+    exposedPort: 443
+    nodePort: 31443
+    protocol: TCP

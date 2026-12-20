@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-postgres-dev
+  namespace: argocd
+spec:
+  project: micro-app
+  source:
+    repoURL: https://dev.azure.com/kartikeyaapp/Micro_App/_git/Micro_App
+    targetRevision: main
+    path: helm/external-postgres
+    helm:
+      valueFiles:
+        - values-dev.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: micro-app-dev
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false

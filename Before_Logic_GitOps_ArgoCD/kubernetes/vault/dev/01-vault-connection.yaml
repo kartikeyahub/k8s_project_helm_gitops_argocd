@@ -1,0 +1,9 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultConnection
+metadata:
+  name: dev-vault-connection
+  namespace: micro-app-dev
+spec:
+  address: "https://192.168.56.16:8200"
+  caCertSecretRef: vault-ca
+  skipTLSVerify: false

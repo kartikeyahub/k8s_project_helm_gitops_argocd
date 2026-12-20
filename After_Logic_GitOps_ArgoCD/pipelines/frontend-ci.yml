@@ -1,0 +1,93 @@
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - frontend/**
+      - pipelines/frontend-ci.yml
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  acrDockerServiceConnection: 'sc-microapp-acr-docker'
+  imageRepository: 'frontend'
+
+stages:
+- stage: BuildAndPush
+  displayName: Build and Push Frontend
+  jobs:
+  - job: Build
+    displayName: Docker Build, Push and Helm Values Update
+    steps:
+
+    # Step 1: Checkout repository with Git push authentication
+    - checkout: self
+      clean: true
+      fetchDepth: 0
+      persistCredentials: true
+
+    # Step 2: Build and push NGINX frontend image
+    - task: Docker@2
+      displayName: Build and Push Frontend Image
+      inputs:
+        command: 'buildAndPush'
+        containerRegistry: '$(acrDockerServiceConnection)'
+        repository: '$(imageRepository)'
+        Dockerfile: '$(Build.SourcesDirectory)/frontend/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)/frontend'
+        tags: |
+          $(Build.BuildId)
+
+    # Step 3: Update Helm values with the new image tag
+    - bash: |
+        set -euo pipefail
+
+        VALUES_FILE="helm/frontend/values-dev.yaml"
+
+        echo "Updating Frontend image tag to ${IMAGE_TAG}"
+
+        python3 - <<'PY'
+        import os
+        import re
+        from pathlib import Path
+
+        path = Path("helm/frontend/values-dev.yaml")
+        content = path.read_text()
+
+        pattern = re.compile(r"(?m)^(  tag:\s*).*$")
+        updated, count = pattern.subn(
+            lambda match: f'{match.group(1)}"{os.environ["IMAGE_TAG"]}"',
+            content,
+            count=1
+        )
+
+        if count != 1:
+            raise SystemExit("ERROR: Could not uniquely update image.tag")
+
+        path.write_text(updated)
+        PY
+
+        git diff --check
+        git diff -- "$VALUES_FILE"
+
+        git config user.name "Azure DevOps Build Service"
+        git config user.email "buildservice@local"
+
+        git add "$VALUES_FILE"
+
+        if git diff --cached --quiet; then
+          echo "No Helm values changes detected."
+          exit 0
+        fi
+
+        git commit -m "chore(gitops): update frontend image to ${IMAGE_TAG}"
+        git push origin HEAD:main
+
+        echo "Frontend Helm values updated successfully."
+
+      displayName: Update and Push Helm Image Tag
+      env:
+        IMAGE_TAG: $(Build.BuildId)

@@ -1,0 +1,106 @@
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - item-service/**
+      - pipelines/item-service-ci.yml
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  acrDockerServiceConnection: 'sc-microapp-acr-docker'
+  imageRepository: 'item-service'
+
+stages:
+- stage: BuildAndPush
+  displayName: Build and Push Item Service
+  jobs:
+  - job: Build
+    displayName: Maven Verify, Docker Push and Helm Values Update
+    steps:
+
+    # Step 1: Checkout with Git push authentication
+    - checkout: self
+      clean: true
+      fetchDepth: 0
+      persistCredentials: true
+
+    # Step 2: Maven build and test
+    - task: Maven@4
+      displayName: Maven Clean Verify
+      inputs:
+        mavenPOMFile: 'item-service/pom.xml'
+        goals: 'clean verify'
+        options: '-B -ntp'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.17'
+        jdkArchitectureOption: 'x64'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+
+    # Step 3: Docker build and push
+    - task: Docker@2
+      displayName: Build and Push Item Service Image
+      inputs:
+        command: 'buildAndPush'
+        containerRegistry: '$(acrDockerServiceConnection)'
+        repository: '$(imageRepository)'
+        Dockerfile: '$(Build.SourcesDirectory)/item-service/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)/item-service'
+        tags: |
+          $(Build.BuildId)
+
+    # Step 4: Update Helm image tag and push to Git
+    - bash: |
+        set -euo pipefail
+
+        VALUES_FILE="helm/item-service/values-dev.yaml"
+
+        echo "Updating Item Service image tag to ${IMAGE_TAG}"
+
+        python3 - <<'PY'
+        import os
+        import re
+        from pathlib import Path
+
+        path = Path("helm/item-service/values-dev.yaml")
+        content = path.read_text()
+
+        pattern = re.compile(r"(?m)^(  tag:\s*).*$")
+        updated, count = pattern.subn(
+            lambda match: f'{match.group(1)}"{os.environ["IMAGE_TAG"]}"',
+            content,
+            count=1
+        )
+
+        if count != 1:
+            raise SystemExit("ERROR: Could not uniquely update image.tag")
+
+        path.write_text(updated)
+        PY
+
+        git diff --check
+        git diff -- "$VALUES_FILE"
+
+        git config user.name "Azure DevOps Build Service"
+        git config user.email "buildservice@local"
+
+        git add "$VALUES_FILE"
+
+        if git diff --cached --quiet; then
+          echo "No Helm values changes detected."
+          exit 0
+        fi
+
+        git commit -m "chore(gitops): update item-service image to ${IMAGE_TAG}"
+        git push origin HEAD:main
+
+        echo "Item Service Helm values updated successfully."
+
+      displayName: Update and Push Helm Image Tag
+      env:
+        IMAGE_TAG: $(Build.BuildId)

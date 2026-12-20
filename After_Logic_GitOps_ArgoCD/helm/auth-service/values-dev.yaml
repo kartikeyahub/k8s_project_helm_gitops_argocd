@@ -1,0 +1,13 @@
+environment: dev
+
+image:
+  repository: microappksacr01.azurecr.io/auth-service
+  tag: "401"
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: acr-pull-secret
+
+database:
+  configMapName: external-postgres-auth
+  existingSecret: dev-db-secret

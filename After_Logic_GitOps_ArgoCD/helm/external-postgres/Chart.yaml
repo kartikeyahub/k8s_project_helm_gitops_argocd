@@ -1,0 +1,6 @@
+apiVersion: v2
+name: external-postgres
+description: Helm chart for external PostgreSQL connection configuration
+type: application
+version: 1.0.0
+appVersion: "1.0"
